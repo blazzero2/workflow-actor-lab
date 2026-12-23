@@ -1,0 +1,28 @@
+name: probe
+on: pull_request
+permissions:
+  contents: write
+jobs:
+  always:
+    runs-on: ubuntu-latest
+    steps:
+      - name: show context
+        env:
+          ACTOR: ${{ github.actor }}
+          TRIGGERING: ${{ github.triggering_actor }}
+          AUTHOR: ${{ github.event.pull_request.user.login }}
+          HEAD: ${{ github.event.pull_request.head.repo.full_name }}
+          SOURCE: ${{ github.secret_source }}
+          CANARY: ${{ secrets.CANARY == 'dependabot-dummy' && 'dependabot' || secrets.CANARY == 'actions-dummy' && 'actions' || 'empty' }}
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          BASE: ${{ github.event.pull_request.base.sha }}
+          RUN: ${{ github.run_id }}
+        run: |
+          echo "RESULT actor=$ACTOR triggering=$TRIGGERING author=$AUTHOR head=$HEAD secret_source=$SOURCE canary=$CANARY"
+          gh api "repos/$REPO/git/refs" -f ref="refs/heads/probe-$RUN" -f sha="$BASE" --jq .ref && echo "RESULT token=write" || echo "RESULT token=readonly"
+  gated:
+    if: ${{ github.actor == 'dependabot[bot]' }}
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo "RESULT gate passed"
